@@ -108,6 +108,43 @@ body{
   .card{opacity:1;transform:none}
 }
 :focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+
+/* Calculator */
+.calc{margin-top:22px;border-radius:24px;padding:24px 22px;background:linear-gradient(135deg,rgba(226,182,92,.10),rgba(21,53,54,.92) 60%);border:1px solid var(--line)}
+.calc h2{font-size:1.1rem;font-weight:600;margin-bottom:4px}
+.calc .sub{font-size:.8rem;color:var(--muted);margin-bottom:18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.25);margin-bottom:14px}
+.seg button{font:inherit;font-size:.92rem;font-weight:600;color:var(--muted);background:transparent;border:0;border-radius:11px;padding:10px 8px;cursor:pointer;min-height:44px;transition:background .25s,color .25s}
+.seg button[aria-pressed="true"]{background:var(--brass);color:#1b1608}
+.seg.small button{font-size:.82rem;min-height:40px}
+.seglabel{font-size:.75rem;color:var(--muted);margin:2px 2px 6px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 4px}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld.full{grid-column:1/-1}
+.fld label{font-size:.78rem;color:var(--muted)}
+.inp{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:0 12px;min-height:48px}
+.inp:focus-within{border-color:var(--brass)}
+.inp input{flex:1;min-width:0;width:100%;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums;padding:10px 0}
+.inp input::placeholder{color:rgba(143,176,172,.5);font-weight:400}
+.inp span{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.inp.ro{opacity:.85}
+.hint{font-size:.72rem;color:var(--muted)}
+.hint .badge{margin-inline-start:6px}
+.res{margin-top:18px;border-radius:18px;padding:18px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.06)}
+.res .lbl{font-size:.85rem;color:var(--muted)}
+.res .total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.res .total b{font-size:clamp(1.8rem,7vw,2.6rem);font-weight:800;color:var(--brass2);font-variant-numeric:tabular-nums;line-height:1.2}
+.res .total i{font-style:normal;font-size:.9rem;color:var(--muted)}
+.rows{display:flex;flex-direction:column}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.06);font-size:.88rem}
+.rows div span:first-child{color:var(--muted)}
+.rows div b{font-weight:600;font-variant-numeric:tabular-nums;text-align:left}
+.rows .neg b{color:var(--down)}
+.rows .strong span:first-child{color:var(--ink)}
+.empty{color:var(--muted);font-size:.9rem;text-align:center;padding:8px 0}
+.note{font-size:.72rem;color:var(--muted);margin-top:12px;line-height:1.8}
+[hidden]{display:none!important}
+@media (max-width:420px){.cgrid{gap:10px}.calc{padding:20px 16px}}
 </style>
 </head>
 <body>
@@ -120,6 +157,46 @@ body{
 
   <section class="hero" id="hero" aria-label="طلای جهانی"></section>
   <section class="grid" id="grid" aria-label="قیمت‌ها"></section>
+  <section class="calc" id="calc" aria-labelledby="calcTitle">
+    <h2 id="calcTitle">ماشین‌حساب خرید و فروش طلای ۱۸ عیار</h2>
+    <p class="sub">قیمت هر گرم را از تابلوی طلافروشی بزنید یا از قیمت زندهٔ همین صفحه استفاده کنید.</p>
+
+    <div class="seg" id="modeSeg" role="group" aria-label="نوع معامله">
+      <button type="button" data-mode="buy" aria-pressed="true">خرید از طلافروشی</button>
+      <button type="button" data-mode="sell" aria-pressed="false">فروش به طلافروشی</button>
+    </div>
+
+    <div class="seglabel">منبع قیمت هر گرم</div>
+    <div class="seg small" id="srcSeg" role="group" aria-label="منبع قیمت">
+      <button type="button" data-src="live" aria-pressed="true">قیمت زنده</button>
+      <button type="button" data-src="sign" aria-pressed="false">قیمت تابلو</button>
+    </div>
+
+    <div class="cgrid">
+      <div class="fld full">
+        <label for="cPrice">قیمت هر گرم طلای ۱۸ عیار</label>
+        <div class="inp" id="priceBox"><input id="cPrice" inputmode="numeric" autocomplete="off" placeholder="مثلاً ۲۴٬۹۰۰٬۰۰۰"><span>تومان</span></div>
+        <div class="hint" id="priceHint"></div>
+      </div>
+      <div class="fld full">
+        <label for="cWeight">وزن</label>
+        <div class="inp"><input id="cWeight" inputmode="decimal" autocomplete="off" placeholder="مثلاً ۵٫۲"><span>گرم</span></div>
+      </div>
+
+      <div class="fld" data-for="buy"><label for="cOjrat">اجرت ساخت</label>
+        <div class="inp"><input id="cOjrat" inputmode="decimal" autocomplete="off" value="10"><span>٪</span></div></div>
+      <div class="fld" data-for="buy"><label for="cProfit">سود فروشنده</label>
+        <div class="inp"><input id="cProfit" inputmode="decimal" autocomplete="off" value="7"><span>٪</span></div></div>
+      <div class="fld full" data-for="buy"><label for="cVat">مالیات ارزش افزوده (روی اجرت و سود)</label>
+        <div class="inp"><input id="cVat" inputmode="decimal" autocomplete="off" value="10"><span>٪</span></div></div>
+
+      <div class="fld full" data-for="sell"><label for="cDisc">کسر طلافروش از قیمت هر گرم</label>
+        <div class="inp"><input id="cDisc" inputmode="numeric" autocomplete="off" placeholder="مثلاً ۸۰۰٬۰۰۰"><span>تومان / گرم</span></div></div>
+    </div>
+
+    <div class="res" id="res" aria-live="polite"></div>
+    <p class="note" id="calcNote"></p>
+  </section>
 </main>
 
 <script>
@@ -241,10 +318,84 @@ async function refresh(){
     statusText.textContent = "عدم دسترسی به منبع قیمت · آخرین مقادیر نمایش داده می‌شود";
   }
   render(last);
+  calcUpdate();
   bar.classList.remove("run"); void bar.offsetWidth; bar.classList.add("run");
 }
 
+/* ---------- ماشین‌حساب ---------- */
+const toEn = s=>String(s).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const readNum = (s,dec)=>{ s=toEn(s).replace(/[,،٬\s]/g,""); s = dec ? s.replace(/[٫\/]/g,".") : s.replace(/[٫\/.]/g,""); const n=parseFloat(s); return isFinite(n)&&n>0?n:0; };
+const T = n=>fmt(Math.round(n))+" تومان";
+const calc = {mode:"buy", src:"live"};
+const cEl = id=>document.getElementById(id);
+const cPrice=cEl("cPrice"), cWeight=cEl("cWeight"), cOjrat=cEl("cOjrat"), cProfit=cEl("cProfit"), cVat=cEl("cVat"), cDisc=cEl("cDisc");
+
+function livePrice(){ const e=last&&last.geram18; return e? num(e.p)/10 : 0; }
+
+function setSeg(seg,attr,val){ seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[attr]===val))); }
+
+function calcUpdate(){
+  const live = calc.src==="live", buy = calc.mode==="buy";
+  document.querySelectorAll("#calc [data-for]").forEach(el=>el.hidden = el.dataset.for!==calc.mode);
+
+  // قیمت
+  const box=cEl("priceBox"), hint=cEl("priceHint");
+  let price;
+  if(live){
+    price = livePrice();
+    cPrice.readOnly = true; box.classList.add("ro");
+    cPrice.value = price? fmt(price) : "";
+    const e = last&&last.geram18, stale = e && (e.ts||"").slice(0,10)!==tehranToday();
+    hint.innerHTML = price ? "از قیمت زندهٔ بالای همین صفحه"+(stale?' <span class="badge">قیمت پایانی روز قبل</span>':"") : "قیمت زنده در دسترس نیست؛ حالت «قیمت تابلو» را بزنید.";
+  }else{
+    cPrice.readOnly = false; box.classList.remove("ro");
+    price = readNum(cPrice.value);
+    hint.textContent = "قیمتی که روی تابلوی طلافروشی نوشته شده";
+  }
+
+  const w = readNum(cWeight.value,true);
+  const res = cEl("res"), note = cEl("calcNote");
+  if(!price || !w){
+    res.innerHTML = `<div class="empty">${!price?"قیمت هر گرم":"وزن"} را وارد کنید تا نتیجه نمایش داده شود.</div>`;
+  }else if(buy){
+    const o=readNum(cOjrat.value,true), pr=readNum(cProfit.value,true), v=readNum(cVat.value,true);
+    const base=w*price, oj=base*o/100, prf=(base+oj)*pr/100, vat=(oj+prf)*v/100, tot=base+oj+prf+vat;
+    res.innerHTML = `<div class="lbl">مبلغ قابل پرداخت</div>
+      <div class="total"><b>${fmt(Math.round(tot))}</b><i>تومان</i></div>
+      <div class="rows">
+        <div><span>ارزش طلا (${fmt(w,w%1?2:0)} گرم × قیمت)</span><b>${T(base)}</b></div>
+        <div><span>اجرت ساخت (${fmt(o,o%1?1:0)}٪)</span><b>${T(oj)}</b></div>
+        <div><span>سود فروشنده (${fmt(pr,pr%1?1:0)}٪)</span><b>${T(prf)}</b></div>
+        <div><span>مالیات ارزش افزوده (${fmt(v,v%1?1:0)}٪)</span><b>${T(vat)}</b></div>
+        <div class="strong"><span>قیمت نهایی هر گرم</span><b>${T(tot/w)}</b></div>
+        <div><span>اضافه‌پرداخت نسبت به قیمت خام طلا</span><b>${fmt((tot/base-1)*100,1)}٪</b></div>
+      </div>`;
+  }else{
+    const d=readNum(cDisc.value), net=Math.max(0,price-d), tot=w*net, loss=w*Math.min(d,price);
+    res.innerHTML = `<div class="lbl">مبلغ دریافتی از طلافروش</div>
+      <div class="total"><b>${fmt(Math.round(tot))}</b><i>تومان</i></div>
+      <div class="rows">
+        <div><span>قیمت هر گرم (${live?"زنده":"تابلو"})</span><b>${T(price)}</b></div>
+        <div class="neg"><span>کسر طلافروش هر گرم</span><b>${d?"− "+T(d):"۰ تومان"}</b></div>
+        <div class="strong"><span>قیمت خرید طلافروش هر گرم</span><b>${T(net)}</b></div>
+        <div><span>ارزش طلا به قیمت ${live?"زنده":"تابلو"}</span><b>${T(w*price)}</b></div>
+        <div class="neg"><span>کل کسر (${fmt(price?d/price*100:0,1)}٪)</span><b>${loss?"− "+T(loss):"۰ تومان"}</b></div>
+      </div>`;
+  }
+  note.textContent = buy
+    ? "فرمول: سود روی (طلا + اجرت) و مالیات روی (اجرت + سود) حساب می‌شود. درصدهای هر طلافروشی ممکن است متفاوت باشد؛ مبلغ نهایی را با فاکتور مقایسه کنید."
+    : "کسر طلافروش معمولاً بابت ذوب، ناخالصی و سود خودش است. عیار و وزن را جلوی چشم خودتان بسنجید و از چند جا قیمت بگیرید.";
+}
+
+cEl("modeSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; calc.mode=b.dataset.mode; setSeg(cEl("modeSeg"),"mode",calc.mode); calcUpdate(); });
+cEl("srcSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; calc.src=b.dataset.src; setSeg(cEl("srcSeg"),"src",calc.src); if(calc.src==="sign"){ cPrice.value=""; } calcUpdate(); if(calc.src==="sign") cPrice.focus(); });
+[cPrice,cWeight,cOjrat,cProfit,cVat,cDisc].forEach(i=>i.addEventListener("input",calcUpdate));
+[cPrice,cDisc].forEach(i=>i.addEventListener("blur",()=>{ if(i.readOnly) return; const n=readNum(i.value); i.value=n?fmt(n):""; }));
+cPrice.addEventListener("focus",()=>{ if(!cPrice.readOnly){ const n=readNum(cPrice.value); if(n) cPrice.value=String(n); }});
+cDisc.addEventListener("focus",()=>{ const n=readNum(cDisc.value); if(n) cDisc.value=String(n); });
+
 render(SEED);
+calcUpdate();
 document.querySelectorAll(".card").forEach((c,i)=>setTimeout(()=>c.classList.add("in"),reduce?0:350+i*90));
 refresh();
 setInterval(refresh,60000);
