@@ -187,8 +187,13 @@ body{
         <div class="inp"><input id="cOjrat" inputmode="decimal" autocomplete="off" value="10"><span>٪</span></div></div>
       <div class="fld" data-for="buy"><label for="cProfit">سود فروشنده</label>
         <div class="inp"><input id="cProfit" inputmode="decimal" autocomplete="off" value="7"><span>٪</span></div></div>
-      <div class="fld full" data-for="buy"><label for="cVat">مالیات ارزش افزوده (روی اجرت و سود)</label>
+      <div class="fld full" data-for="buy"><label for="cVat">مالیات</label>
         <div class="inp"><input id="cVat" inputmode="decimal" autocomplete="off" value="10"><span>٪</span></div></div>
+      <div class="fld full" data-for="buy"><label>مالیات روی چه مبلغی حساب شود؟</label>
+        <div class="seg small" id="taxSeg" role="group" aria-label="مبنای مالیات" style="margin:0">
+          <button type="button" data-tax="fee" aria-pressed="true">اجرت + سود (طلای نو)</button>
+          <button type="button" data-tax="all" aria-pressed="false">کل مبلغ (طلای شکسته)</button>
+        </div></div>
 
       <div class="fld full" data-for="sell"><label for="cDisc">کسر طلافروش از قیمت هر گرم</label>
         <div class="inp"><input id="cDisc" inputmode="numeric" autocomplete="off" placeholder="مثلاً ۸۰۰٬۰۰۰"><span>تومان / گرم</span></div></div>
@@ -326,7 +331,7 @@ async function refresh(){
 const toEn = s=>String(s).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
 const readNum = (s,dec)=>{ s=toEn(s).replace(/[,،٬\s]/g,""); s = dec ? s.replace(/[٫\/]/g,".") : s.replace(/[٫\/.]/g,""); const n=parseFloat(s); return isFinite(n)&&n>0?n:0; };
 const T = n=>fmt(Math.round(n))+" تومان";
-const calc = {mode:"buy", src:"live"};
+const calc = {mode:"buy", src:"live", tax:"fee"};
 const cEl = id=>document.getElementById(id);
 const cPrice=cEl("cPrice"), cWeight=cEl("cWeight"), cOjrat=cEl("cOjrat"), cProfit=cEl("cProfit"), cVat=cEl("cVat"), cDisc=cEl("cDisc");
 
@@ -359,14 +364,14 @@ function calcUpdate(){
     res.innerHTML = `<div class="empty">${!price?"قیمت هر گرم":"وزن"} را وارد کنید تا نتیجه نمایش داده شود.</div>`;
   }else if(buy){
     const o=readNum(cOjrat.value,true), pr=readNum(cProfit.value,true), v=readNum(cVat.value,true);
-    const base=w*price, oj=base*o/100, prf=(base+oj)*pr/100, vat=(oj+prf)*v/100, tot=base+oj+prf+vat;
+    const base=w*price, oj=base*o/100, prf=(base+oj)*pr/100, vat=(calc.tax==="all"?base+oj+prf:oj+prf)*v/100, tot=base+oj+prf+vat;
     res.innerHTML = `<div class="lbl">مبلغ قابل پرداخت</div>
       <div class="total"><b>${fmt(Math.round(tot))}</b><i>تومان</i></div>
       <div class="rows">
         <div><span>ارزش طلا (${fmt(w,w%1?2:0)} گرم × قیمت)</span><b>${T(base)}</b></div>
         <div><span>اجرت ساخت (${fmt(o,o%1?1:0)}٪)</span><b>${T(oj)}</b></div>
         <div><span>سود فروشنده (${fmt(pr,pr%1?1:0)}٪)</span><b>${T(prf)}</b></div>
-        <div><span>مالیات ارزش افزوده (${fmt(v,v%1?1:0)}٪)</span><b>${T(vat)}</b></div>
+        <div><span>مالیات (${fmt(v,v%1?1:0)}٪ روی ${calc.tax==="all"?"کل مبلغ":"اجرت و سود"})</span><b>${T(vat)}</b></div>
         <div class="strong"><span>قیمت نهایی هر گرم</span><b>${T(tot/w)}</b></div>
         <div><span>اضافه‌پرداخت نسبت به قیمت خام طلا</span><b>${fmt((tot/base-1)*100,1)}٪</b></div>
       </div>`;
@@ -383,11 +388,12 @@ function calcUpdate(){
       </div>`;
   }
   note.textContent = buy
-    ? "فرمول: سود روی (طلا + اجرت) و مالیات روی (اجرت + سود) حساب می‌شود. درصدهای هر طلافروشی ممکن است متفاوت باشد؛ مبلغ نهایی را با فاکتور مقایسه کنید."
+    ? "فرمول: سود روی (طلا + اجرت) حساب می‌شود و مالیات بر اساس مبنای انتخاب‌شده (اجرت + سود، یا کل مبلغ). درصدهای هر طلافروشی ممکن است متفاوت باشد؛ مبلغ نهایی را با فاکتور مقایسه کنید."
     : "کسر طلافروش معمولاً بابت ذوب، ناخالصی و سود خودش است. عیار و وزن را جلوی چشم خودتان بسنجید و از چند جا قیمت بگیرید.";
 }
 
 cEl("modeSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; calc.mode=b.dataset.mode; setSeg(cEl("modeSeg"),"mode",calc.mode); calcUpdate(); });
+cEl("taxSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; calc.tax=b.dataset.tax; setSeg(cEl("taxSeg"),"tax",calc.tax); calcUpdate(); });
 cEl("srcSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; calc.src=b.dataset.src; setSeg(cEl("srcSeg"),"src",calc.src); if(calc.src==="sign"){ cPrice.value=""; } calcUpdate(); if(calc.src==="sign") cPrice.focus(); });
 [cPrice,cWeight,cOjrat,cProfit,cVat,cDisc].forEach(i=>i.addEventListener("input",calcUpdate));
 [cPrice,cDisc].forEach(i=>i.addEventListener("blur",()=>{ if(i.readOnly) return; const n=readNum(i.value); i.value=n?fmt(n):""; }));
